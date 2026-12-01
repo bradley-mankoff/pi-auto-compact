@@ -2,7 +2,7 @@
 
 Per-model rules for compacting a Pi session just before its prompt cache goes cold, and the cache measurements behind them.
 
-The compaction itself comes from [pi-cached-compaction](https://github.com/nicobailon/pi-cached-compaction) (Nico Bailon, MIT), pinned at 0.2.0. It shows a cache countdown in the footer and, when Pi has been idle long enough, compacts from the still-warm cache. It knows when a cache goes cold only if the model declares a cache lifetime, and Pi's catalog declares none for the routes used here (opencode-go, the ChatGPT Business Codex seats, Claude through pi-claude-bridge). This repo supplies those lifetimes, measured rather than guessed.
+The compaction itself comes from [pi-cached-compaction](https://github.com/nicobailon/pi-cached-compaction) (Nico Bailon, MIT), installed from [the bradley-mankoff fork](https://github.com/bradley-mankoff/pi-cached-compaction) of 0.2.0. The fork adds one opt-in setting, `countdown: "elapsed"`, which this repo turns on: the footer shows idle time since the last cache refresh over the cache lifetime, `⏱ 12m/29m`, instead of only the time left. It shows a cache countdown in the footer and, when Pi has been idle long enough, compacts from the still-warm cache. It knows when a cache goes cold only if the model declares a cache lifetime, and Pi's catalog declares none for the routes used here (opencode-go, the ChatGPT Business Codex seats, Claude through pi-claude-bridge). This repo supplies those lifetimes, measured rather than guessed.
 
 ## Rules
 
@@ -34,11 +34,13 @@ cd pi-auto-compact
 scripts/apply.py
 ```
 
-The script installs `npm:pi-cached-compaction@0.2.0` if `~/.pi/agent/settings.json` lacks it. It expands `"*"` to the models `pi --list-models` shows on that Mac, backs up `models.json`, and writes only the lifetimes that differ. Then it asks Pi which lifetimes it resolved and compares them with the rules. `--dry-run` shows the changes without writing; `--check` only compares. It honours `PI_CODING_AGENT_DIR`, so the Factory's separate agent folder is untouched unless that variable points there.
+The script removes `npm:pi-cached-compaction` if present, installs the fork (`git:github.com/bradley-mankoff/pi-cached-compaction`) if `~/.pi/agent/settings.json` lacks it, and sets `cachedCompaction.countdown` to `"elapsed"`. It expands `"*"` to the models `pi --list-models` shows on that Mac, backs up `models.json`, and writes only the lifetimes that differ. Then it asks Pi which lifetimes it resolved and compares them with the rules. `--dry-run` shows the changes without writing; `--check` only compares. It honours `PI_CODING_AGENT_DIR`, so the Factory's separate agent folder is untouched unless that variable points there.
 
 `models.json` is never committed: it holds API keys.
 
 ## Tests
+
+- Footer format, checked live on 2026-12-01 over RPC with `claude-bridge/claude-haiku-5-5`: the status read `⏱ 0:01/58m` after the reply, counted up each second to `⏱ 1:12/58m`, and cleared while Pi was busy.
 
 - `scripts/apply.py --check` loads `scripts/check-lifetimes.ts` into a Pi run that exits at session start, before any request, and compares every model's resolved `promptCache` with the rules. It costs nothing.
 - `scripts/e2e-expiry.mjs --model <provider/id> --expect-minutes <n>` drives a real Pi session over RPC past 140,000 tokens of filler, sends nothing more, and passes when Pi compacts on its own within 15 seconds of the rule's minute and the compaction succeeds. It writes every step to `e2e-expiry.jsonl`. One run takes the rule's minutes plus a few.

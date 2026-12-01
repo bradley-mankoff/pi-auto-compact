@@ -3,7 +3,9 @@
 
 What it does, in order:
 1. Installs the pi-cached-compaction package named in lifetimes.json if
-   settings.json does not list it yet (`pi install ...`).
+   settings.json does not list it yet (`pi install ...`), after removing any
+   source it replaces, and merges lifetimes.json's cachedCompaction keys into
+   settings.json.
 2. Expands each rule's models ("*" means every model `pi --list-models`
    shows for that provider on this machine).
 3. Writes modelOverrides.<model>.promptCache into models.json, keeping every
@@ -62,16 +64,42 @@ def expected_lifetimes(rules: dict, available: dict[str, list[str]]) -> dict[tup
     return wanted
 
 
-def ensure_package(spec: str, dry_run: bool) -> None:
-    name = spec.split(":", 1)[1].rsplit("@", 1)[0]
+def package_entries() -> list[str]:
     settings = json.loads(SETTINGS_JSON.read_text()) if SETTINGS_JSON.exists() else {}
-    listed = [p if isinstance(p, str) else p.get("source", "") for p in settings.get("packages", [])]
-    if any(entry.startswith(f"npm:{name}") for entry in listed):
-        print(f"package: {name} already in {SETTINGS_JSON}")
+    return [p if isinstance(p, str) else p.get("source", "") for p in settings.get("packages", [])]
+
+
+def ensure_package(spec: str, replaces: list[str], dry_run: bool) -> None:
+    """Install spec, and remove an older source of the same extension first (two copies would both run)."""
+    for entry in package_entries():
+        if any(entry.startswith(old) for old in replaces):
+            print(f"package: removing {entry} (replaced by {spec})")
+            if not dry_run:
+                subprocess.run(["pi", "remove", entry], check=True)
+    if spec in package_entries():
+        print(f"package: {spec} already in {SETTINGS_JSON}")
         return
     print(f"package: installing {spec}")
     if not dry_run:
         subprocess.run(["pi", "install", spec], check=True)
+
+
+def ensure_settings(wanted: dict, dry_run: bool) -> None:
+    """Merge lifetimes.json's cachedCompaction keys into settings.json; runs after pi install, which rewrites that file."""
+    data = json.loads(SETTINGS_JSON.read_text()) if SETTINGS_JSON.exists() else {}
+    current = data.get("cachedCompaction", {})
+    merged = {**current, **wanted}
+    if merged == current:
+        print(f"settings: cachedCompaction already {current}")
+        return
+    print(f"settings: cachedCompaction {current or None} -> {merged}")
+    if dry_run:
+        return
+    data["cachedCompaction"] = merged
+    tmp = SETTINGS_JSON.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    shutil.copymode(SETTINGS_JSON, tmp)
+    tmp.replace(SETTINGS_JSON)
 
 
 def apply(wanted: dict[tuple[str, str], dict[str, int]], dry_run: bool) -> None:
@@ -141,7 +169,8 @@ def main() -> None:
     rules = load_rules()
     wanted = expected_lifetimes(rules, listed_models())
     if not args.check:
-        ensure_package(rules["package"], args.dry_run)
+        ensure_package(rules["package"], rules.get("replaces", []), args.dry_run)
+        ensure_settings(rules.get("cachedCompaction", {}), args.dry_run)
         apply(wanted, args.dry_run)
         if args.dry_run:
             return
