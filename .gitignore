@@ -1,0 +1,13 @@
+# Probe sessions hold full Pi transcripts with local paths; the JSONL logs carry the results.
+.probe-sessions/
+# Per-run prefix variants, made from prefix-1200.txt by changing its first line.
+prefix-1200-*.txt
+e2e-expiry.jsonl
+__pycache__/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*

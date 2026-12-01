@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "pi_auto_compact",
+  "project_id": "67af9e43-fc3b-444e-9e4f-857f000f765c"
+}
