@@ -40,7 +40,7 @@ The script removes `npm:pi-cached-compaction` if present, installs the fork (`gi
 
 ## Tests
 
-- Footer format, checked live on 2026-12-01 over RPC with `claude-bridge/claude-haiku-5-5`: the status read `⏱ 0:01/58m` after the reply, counted up each second to `⏱ 1:12/58m`, and cleared while Pi was busy.
+- Footer format, checked live on 2026-12-01 over RPC with `claude-bridge/claude-haiku-5-5`: the status read `⏱ 0m/58m` after the reply, changed once to `⏱ 1m/58m` a minute later, and cleared while Pi was busy. It shows whole minutes only, never a seconds ticker.
 
 - `scripts/apply.py --check` loads `scripts/check-lifetimes.ts` into a Pi run that exits at session start, before any request, and compares every model's resolved `promptCache` with the rules. It costs nothing.
 - `scripts/e2e-expiry.mjs --model <provider/id> --expect-minutes <n>` drives a real Pi session over RPC past 140,000 tokens of filler, sends nothing more, and passes when Pi compacts on its own within 15 seconds of the rule's minute and the compaction succeeds. It writes every step to `e2e-expiry.jsonl`. One run takes the rule's minutes plus a few.
