@@ -24,7 +24,7 @@ pi-cached-compaction compacts before expiry only when all of these hold: Pi is i
 
 The clock starts from the last reply that read or wrote cache. opencode-go DeepSeek, opencode-go Spark and the Codex seats never report cache writes, so on those models the countdown appears from the second reply on.
 
-Declaring a lifetime also makes these models eligible for Pi's own cache warmer. In its default `streaming` mode it re-sends a request during a long-running turn only when that is expected to save at least $0.05, so it rarely acts here.
+Declaring a lifetime would also make these models eligible for Pi's own cache warmer, but the warmer stays off on both Macs by decision (`cacheWarming: "off"` in `settings.json`): idle compaction above is the mechanism, and the warmer gets re-evaluated only when Pi improves it.
 
 ## Apply on a Mac
 
