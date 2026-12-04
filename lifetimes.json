@@ -1,12 +1,10 @@
 {
-  "about": "Idle time after which pi-cached-compaction compacts a session, per model. scripts/apply.py turns each rule into a Pi modelOverrides.promptCache lifetime of compactAfterMinutes * 60 + leadSeconds, because pi-cached-compaction (the bradley-mankoff fork of 0.2.0) compacts 20 seconds before the declared lifetime ends (EXPIRY_LEAD_MS in its index.ts). The evidence for each rule is in README.md and the probe logs.",
-  "package": "git:github.com/bradley-mankoff/pi-cached-compaction",
+  "about": "Idle time after which pi-cached-compaction compacts a session, per model. scripts/apply.py turns each rule into a Pi modelOverrides.promptCache lifetime of compactAfterMinutes * 60 + leadSeconds, because pi-cached-compaction compacts 20 seconds before the declared lifetime ends (EXPIRY_LEAD_MS in its index.ts). The evidence for each rule is in README.md and the probe logs.",
+  "package": "npm:pi-cached-compaction",
   "replaces": [
-    "npm:pi-cached-compaction"
+    "git:github.com/bradley-mankoff/pi-cached-compaction"
   ],
-  "cachedCompaction": {
-    "countdown": "elapsed"
-  },
+  "cachedCompaction": {},
   "leadSeconds": 20,
   "rules": [
     {

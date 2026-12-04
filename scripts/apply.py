@@ -89,6 +89,10 @@ def ensure_settings(wanted: dict, dry_run: bool) -> None:
     data = json.loads(SETTINGS_JSON.read_text()) if SETTINGS_JSON.exists() else {}
     current = data.get("cachedCompaction", {})
     merged = {**current, **wanted}
+    if "countdown" in merged and "countdown" not in wanted:
+        # The fork's key is unknown to upstream and stops its extension
+        # loading, so a settings file from the fork era loses it here.
+        del merged["countdown"]
     if merged == current:
         print(f"settings: cachedCompaction already {current}")
         return
